@@ -39,7 +39,10 @@ answers:
   p4:
     question: "If your hypervisors' VTEPs were P4 switches running the lecture's vtep.p4, what would have to fill the vtep_encap table, and how? What would replace flood-and-learn?"
     answer: |
-      If my VTEPs were P4 switches, the vtep_encap table would need entries that map tenant traffic to the correct VNI and remote VTEP IP address. For example, traffic from Alpha on hv1 going to alpha2 would need VNI 310 and remote VTEP address 10.62.0.2. Beta traffic would use VNI 420 instead.
+      
+      In the lecture's vtep.p4, the vtep_encap table checks the incoming port and destination MAC address to decide where to send the packet. The table entry provides the VNI, local and remote VTEP addresses, and the output port needed to create the VXLAN tunnel.
 
-      A controller could learn the network topology and VM locations, then install the required table entries through a control-plane interface such as P4Runtime. Instead of relying on flood-and-learn to discover remote destinations, the controller could use known MAC and VTEP information, possibly learned through EVPN, to program the forwarding tables.
+      For example, when alpha1 sends traffic to alpha2, the switch on hv1 uses VNI 310 and remote VTEP address 10.62.0.2. Beta uses VNI 420, so its traffic stays separate from Alpha.
+
+      Instead of using flood-and-learn, a controller can add the forwarding entries into the table. The controller needs to know which hypervisor each VM is connected to. If a VM moves, the controller updates the table entries.
 
