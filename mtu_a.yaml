@@ -1,0 +1,35 @@
+
+# Week 6 - My VXLAN Data Centre Design
+# Matric number: 23004962
+#
+# Three hypervisors connected through an IPv4 underlay.
+# Two tenants share the same IP network but are isolated by VNI.
+#
+# IP addresses and MAC addresses are assigned automatically
+# by build_overlay.py based on the order of VMs.
+
+student_id_last4: "4962"
+
+underlay:
+  network: 10.62.0.0/24
+  mtu: 1500
+
+hypervisors: [hv1, hv2, hv3]
+
+tenants:
+  - name: alpha
+    vni: 310
+    network: 10.62.60.0/24
+    mtu: 1450
+    vms:
+      - [alpha1, hv1]
+      - [alpha2, hv2]
+      - [alpha3, hv3]
+
+  - name: beta
+    vni: 420
+    network: 10.62.60.0/24
+    mtu: 1450
+    vms:
+      - [beta1, hv1]
+      - [beta2, hv2]

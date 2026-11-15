@@ -1,0 +1,3 @@
+PROBLEM: Tenant alpha: requires underlay MTU 1550, but available MTU is 1500 (50 bytes too large)
+PROBLEM: Tenant beta: requires underlay MTU 1550, but available MTU is 1500 (50 bytes too large)
+Fix the design and try again: nothing was built.

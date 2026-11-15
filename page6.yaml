@@ -1,0 +1,45 @@
+# page6.yaml: the words on your Week 6 page. make_page6.py puts each answer under its question.
+# A few sentences each, in your own words, about YOUR overlay and YOUR evidence.
+# Leave a blank line between paragraphs. Don't put your name or your full student ID in this file.
+
+
+repository: https://github.com/angelimjun/netlab
+
+answers:
+  design:
+    question: "Describe your design: hypervisors, tenants, VNIs and addresses. Which tenants overlap, and why did you place each VM where you did?"
+    answer: |
+      My overlay has three hypervisors: hv1, hv2 and hv3. Their underlay IP addresses are 10.62.0.1, 10.62.0.2 and 10.62.0.3. I created two tenants, Alpha with VNI 310 and Beta with VNI 420. Both use the network 10.62.60.0/24.
+
+      Alpha has alpha1 on hv1, alpha2 on hv2 and alpha3 on hv3. Beta has beta1 on hv1 and beta2 on hv2. I placed the VMs on different hypervisors so that I could test VXLAN communication between them. Both tenants use overlapping IP addresses, such as 10.62.60.10 and 10.62.60.11, but their VNIs keep their traffic separate.
+
+  isolation:
+    question: "Two of your VMs have the same IP address. Using your evidence, explain how a ping reaches the right one — and what would have to go wrong for one tenant to see another's traffic."
+    answer: |
+      Both alpha2 and beta2 have IP address 10.62.60.11. When alpha1 pings this address, the packet travels through VNI 310 to alpha2. When beta1 pings the same address, it uses VNI 420 and reaches beta2 instead.
+
+      My evidence shows that alpha1 learned MAC address 02:00:01:36:00:0b, while beta1 learned 02:00:01:a4:00:0b. Both pings succeeded, and tcpdump on beta2 captured zero packets during Alpha traffic. This shows that the tenants are isolated. Traffic could leak if a VM port were connected to the wrong tenant bridge, or if a VTEP used the wrong VNI when forwarding packets.
+
+  flood_learn:
+    question: "Using your evidence, explain what was flooded, to which hypervisors, and what each VTEP learned. With 50 hypervisors in one VNI, how many copies would one broadcast need — and how would EVPN change that?"
+    answer: |
+      When alpha1 tried to reach alpha2, it sent an ARP request to find the destination MAC address. The VTEP on hv1 flooded this broadcast through VXLAN VNI 310 to hv2 and hv3. My tcpdump evidence on hv3 captured the VXLAN packet on UDP port 4789, even though alpha2 was on hv2.
+
+      After the ARP exchange, hv1 learned that alpha2's MAC address, 02:00:01:36:00:0b, was reachable through 10.62.0.2. The VTEPs also had flood entries for their remote peers. With 50 hypervisors in one VNI, one broadcast would require 49 remote VXLAN copies using head-end replication. EVPN would distribute MAC and VTEP reachability information through a control plane, reducing the need to discover remote MAC locations through data-plane flooding. Some broadcast traffic could still require replication.
+
+  mtu:
+    question: "Compare your two MTU fixes using your measurements. Which would you choose for a data centre, what does each cost, and who has to change what?"
+    answer: |
+      In my black-hole test, the underlay and tenant MTUs were both 1500. A 1422-byte ping payload worked, but 1423 bytes failed because VXLAN adds 50 bytes of overhead. The TCP throughput was 0 bits/sec.
+
+      Fix A reduced the tenant MTU to 1450 while keeping the underlay at 1500. The 1422-byte ping succeeded, and TCP throughput recovered to 8.34 Gbits/sec. Fix B increased the underlay MTU to 9000 while keeping the tenant MTU at 1500. A 1472-byte ping succeeded, and TCP throughput reached 8.76 Gbits/sec.
+
+      I would choose Fix B for a data centre if all underlay devices support jumbo frames. It allows tenants to keep the normal 1500-byte MTU, but network administrators must configure and verify the larger MTU across the underlay. Fix A is easier when the underlay cannot be changed, but VM or tenant administrators must reduce the tenant MTU, which means smaller packets and potentially more packet-processing overhead.
+
+  p4:
+    question: "If your hypervisors' VTEPs were P4 switches running the lecture's vtep.p4, what would have to fill the vtep_encap table, and how? What would replace flood-and-learn?"
+    answer: |
+      If my VTEPs were P4 switches, the vtep_encap table would need entries that map tenant traffic to the correct VNI and remote VTEP IP address. For example, traffic from Alpha on hv1 going to alpha2 would need VNI 310 and remote VTEP address 10.62.0.2. Beta traffic would use VNI 420 instead.
+
+      A controller could learn the network topology and VM locations, then install the required table entries through a control-plane interface such as P4Runtime. Instead of relying on flood-and-learn to discover remote destinations, the controller could use known MAC and VTEP information, possibly learned through EVPN, to program the forwarding tables.
+
