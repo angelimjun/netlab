@@ -1,0 +1,18 @@
+Logged in as netops
+Testing prefix: 10.62.40.5/24
+HTTP status: 422
+API response: {
+  "error": "src must be a network in CIDR form, such as 10.0.10.0/24"
+}
+
+
+=== YANG validation of the same prefix ===
+VALID: /tmp/host-bits.yaml matches wic2005-intent.yang
+Exit code: 0
+
+=== API audit ===
+{
+  "writes": 0,
+  "items": []
+}
+

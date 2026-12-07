@@ -1,0 +1,164 @@
+module wic2005-intent {
+  yang-version 1.1;
+  namespace "urn:wic2005:intent";
+  prefix wi;
+
+  import ietf-inet-types {
+    prefix inet;
+  }
+
+  organization
+    "WIC2005 Programmable Networks";
+
+  description
+    "YANG model for validating the desired network
+     configuration before applying it to the REST API.";
+
+  revision 2026-12-08 {
+    description
+      "Added optional ACL logging flag.";
+  }
+
+  revision 2026-12-07 {
+    description
+      "Initial intent model.";
+  }
+
+  typedef personal-ipv4-prefix {
+    type inet:ipv4-prefix {
+      pattern '10[.]62[.][0-9]{1,3}[.][0-9]{1,3}/(1[6-9]|2[0-9]|3[0-2])' {
+        error-message
+          "Address must be an IPv4 prefix within 10.62.0.0/16.";
+      }
+    }
+    description
+      "IPv4 prefix within the assigned student address block.";
+  }
+
+  container intent {
+    description
+      "Desired network configuration.";
+
+    leaf student-id-last4 {
+      type string {
+        pattern '4962';
+      }
+      mandatory true;
+      description
+        "Last four digits of the student ID.";
+    }
+
+    list vlan {
+      key "id";
+      min-elements 6;
+
+      description
+        "Desired VLAN configuration. VLAN 1 is excluded.";
+
+      leaf id {
+        type uint16 {
+          range "2..4094";
+        }
+        description
+          "Unique VLAN identifier.";
+      }
+
+      leaf name {
+        type string {
+          length "1..32";
+          pattern '[a-zA-Z0-9_-]+';
+        }
+        mandatory true;
+        description
+          "VLAN name.";
+      }
+    }
+
+    list acl {
+      key "description";
+      min-elements 4;
+
+      must "not(port) or protocol = 'tcp' or protocol = 'udp'" {
+        error-message
+          "A port is allowed only for TCP or UDP.";
+      }
+
+      description
+        "Desired access control list entries.";
+
+      leaf description {
+        type string {
+          length "1..max";
+        }
+        description
+          "Unique description identifying the ACL entry.";
+      }
+
+      leaf action {
+        type enumeration {
+          enum permit;
+          enum deny;
+        }
+        mandatory true;
+        description
+          "Action applied to matching traffic.";
+      }
+
+      leaf src {
+        type personal-ipv4-prefix;
+        mandatory true;
+        description
+          "Source IPv4 network prefix.";
+      }
+
+      leaf dst {
+        type personal-ipv4-prefix;
+        mandatory true;
+        description
+          "Destination IPv4 network prefix.";
+      }
+
+      leaf protocol {
+        type enumeration {
+          enum tcp;
+          enum udp;
+          enum icmp;
+          enum any;
+        }
+        default "any";
+        description
+          "Protocol matched by the ACL entry.";
+      }
+
+      leaf log {
+        type boolean;
+        default "false";
+        description
+          "Whether logging is requested for this ACL entry.";
+      }
+
+      leaf port {
+        type inet:port-number {
+          range "1..65535";
+        }
+        description
+          "Optional TCP or UDP port number.";
+      }
+    }
+
+    must "acl[action = 'permit']" {
+      error-message
+        "At least one permit ACL entry is required.";
+    }
+
+    must "acl[action = 'deny']" {
+      error-message
+        "At least one deny ACL entry is required.";
+    }
+
+    must "acl[port]" {
+      error-message
+        "At least one ACL entry must specify a port.";
+    }
+  }
+}

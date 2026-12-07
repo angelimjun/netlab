@@ -1,0 +1,12 @@
+=== Backward-compatible revision ===
+Exit code: 0
+
+=== Breaking revision: narrowed VLAN range ===
+/tmp/wic2005-breaking/wic2005-intent.yang:59: error: the range has been illegally restricted (RFC 7950: sec. 11, p5, bullet 3)
+Exit code: 1
+
+=== Final model schema check ===
+SCHEMA CLEAN
+
+=== Original intent validation ===
+VALID: intent.yaml matches wic2005-intent.yang
